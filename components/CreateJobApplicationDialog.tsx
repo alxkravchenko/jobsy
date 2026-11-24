@@ -16,6 +16,7 @@ import { Label } from './ui/label';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
 import { useState } from 'react';
+import { createJobApplication } from '@/lib/actions/job-applications';
 
 interface CreateJobApplicationDialogProps {
   columnId: string;
@@ -40,12 +41,27 @@ export default function CreateJobApplicationDialog({
   const [open, setOpen] = useState<boolean>(false);
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
 
-  async function handleSubmit(e:React.SubmitEvent) {
+  async function handleSubmit(e: React.SubmitEvent) {
     e.preventDefault();
 
     try {
+      const result = await createJobApplication({
+        ...formData,
+        columnId,
+        boardId,
+        tags: formData.tags
+          .split(',')
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0),
+      });
 
-    } catch(err) {
+      if (!result.error) {
+        setFormData(INITIAL_FORM_DATA);
+        setOpen((prev) => !prev);
+      } else {
+        console.error('Failed to create job: ', result.error);
+      }
+    } catch (err) {
       console.log(err);
     }
   }
@@ -102,7 +118,7 @@ export default function CreateJobApplicationDialog({
                 />
               </div>
             </div>
-            <div>
+            <div className='space-y-2'>
               <Label htmlFor='jobUrl'>Job URL</Label>
               <Input
                 id='jobUrl'
@@ -111,7 +127,7 @@ export default function CreateJobApplicationDialog({
                 onChange={(e) => setFormData({ ...formData, jobUrl: e.target.value })}
               />
             </div>
-            <div>
+            <div className='space-y-2'>
               <Label htmlFor='tags'>Tags</Label>
               <Input
                 id='tags'
@@ -120,7 +136,7 @@ export default function CreateJobApplicationDialog({
                 onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
               />
             </div>
-            <div>
+            <div className='space-y-2'>
               <Label htmlFor='description'>Description</Label>
               <Textarea
                 id='description'
@@ -130,7 +146,7 @@ export default function CreateJobApplicationDialog({
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               />
             </div>
-            <div>
+            <div className='space-y-2'>
               <Label htmlFor='notes'>Notes</Label>
               <Textarea
                 id='notes'
