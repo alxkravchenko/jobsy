@@ -1,6 +1,6 @@
 'use client';
 
-import { Board, Column } from '@/lib/models/models.types';
+import { Board, Column, JobApplication } from '@/lib/models/models.types';
 import { Award, Calendar, CheckCircle, Mic, MoreVertical, Trash2, XCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { cn } from 'cn';
@@ -13,6 +13,7 @@ import {
 } from './ui/dropdown-menu';
 import { buttonVariants } from './ui/button';
 import CreateJobApplicationDialog from './CreateJobApplicationDialog';
+import JobApplicationCard from './JobApplicationCard';
 
 interface KanbanBoardProps {
   board: Board;
@@ -51,11 +52,14 @@ function DropableColumn({
   column,
   config,
   boardId,
+  sortedColumns,
 }: {
   column: Column;
   config: ColConfig;
   boardId: string;
+  sortedColumns: Column[];
 }) {
+  const sortedJobs = column.jobApplications?.sort((a, b) => a.order - b.order) || [];
   return (
     <Card className='min-w-[300px] flex-shrink-0 shadow-md p-0'>
       <CardHeader className={cn(config.color, 'text-white rounded-t-lg pb-3 pt-3')}>
@@ -83,17 +87,34 @@ function DropableColumn({
           </DropdownMenu>
         </div>
       </CardHeader>
-      <CardContent className='space-y-2 pt-4 bg-gray-50/50 min-h-[400px] rounded-b-lg '>
-        
-        <CreateJobApplicationDialog columnId={column._id} boardId={boardId}></CreateJobApplicationDialog>
+      <CardContent className='space-y-2 pt-4 bg-gray-50/50 min-h-[400px] rounded-b-lg'>
+        {sortedJobs.map((item, i) => (
+          <SortableJobCard
+            key={i}
+            job={{ ...item, columnId: item.columnId || column._id }}
+            columns={sortedColumns}
+          />
+        ))}
+        <CreateJobApplicationDialog
+          columnId={column._id}
+          boardId={boardId}
+        ></CreateJobApplicationDialog>
       </CardContent>
     </Card>
   );
 }
 
+function SortableJobCard({ job, columns }: { job: JobApplication; columns: Column[] }) {
+  return (
+    <div>
+      <JobApplicationCard job={job} columns={columns} />
+    </div>
+  );
+}
+
 export default function KanbanBoard({ board, userId }: KanbanBoardProps) {
   const columns = board.columns;
-
+  const sortedColumns = columns?.sort((a, b) => a.order - b.order) || [];
   return (
     <>
       <div>
@@ -104,7 +125,15 @@ export default function KanbanBoard({ board, userId }: KanbanBoardProps) {
               icon: <Calendar className='w-4 h-4' />,
             };
 
-            return <DropableColumn key={key} column={col} config={config} boardId={board._id} />;
+            return (
+              <DropableColumn
+                key={key}
+                column={col}
+                config={config}
+                boardId={board._id}
+                sortedColumns={sortedColumns}
+              />
+            );
           })}
         </div>
       </div>

@@ -32,6 +32,9 @@ async function Dashboard() {
     name: 'Job tracker',
   }).populate({
     path: 'columns',
+    populate: {
+      path: 'jobApplications',
+    },
   });
 
   return (
